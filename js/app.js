@@ -685,16 +685,78 @@
   }
   setInterval(pollSelection, 450);
 
+  function openUrl(url) {
+    if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) window.cep.util.openURLInDefaultBrowser(url);
+    else window.open(url, "_blank");
+  }
+
   // About line and optional support link in Settings.
   $("aboutVersion").textContent = "Easel " + EASEL_VERSION;
   if (SUPPORT_URL) {
     $("supportLink").hidden = false;
     $("supportLink").addEventListener("click", ev => {
       ev.preventDefault();
-      if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) window.cep.util.openURLInDefaultBrowser(SUPPORT_URL);
-      else window.open(SUPPORT_URL, "_blank");
+      openUrl(SUPPORT_URL);
     });
   }
+
+  // ---------- Updates ----------
+  // Asks GitHub for the newest release, at most once a day (or on demand).
+  // Easel never downloads anything itself: "Download" opens the release page.
+  const RELEASES_API = "https://api.github.com/repos/alexkozka/Easel/releases/latest";
+  const UPDATE_KEY = "easel-update-check";
+  const DAY = 24 * 60 * 60 * 1000;
+
+  // "0.9.1" > "0.9.0" -> 1. A leading "v" is ignored.
+  function compareVersions(a, b) {
+    const pa = String(a).replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+    const pb = String(b).replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  let update = null; // { version, url } when a newer release exists
+  function showUpdate(found, message) {
+    update = found && compareVersions(found.version, EASEL_VERSION) > 0 ? found : null;
+    $("settingsBtn").classList.toggle("has-update", !!update);
+    $("settingsBtn").title = update ? `Settings: Easel ${update.version} is available` : "Settings";
+    $("downloadUpdateBtn").hidden = !update;
+    if (update) $("downloadUpdateBtn").textContent = `Download ${update.version}`;
+    $("updateStatus").textContent = message || (update
+      ? `Easel ${update.version} is available. You have ${EASEL_VERSION}.`
+      : `You're up to date (${EASEL_VERSION}).`);
+  }
+
+  async function checkForUpdates(manual) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(UPDATE_KEY)); } catch (e) { saved = null; }
+    if (!manual && saved && Date.now() - saved.time < DAY) {
+      showUpdate(saved.version ? saved : null, saved.version ? null : "Easel checks for updates once a day.");
+      return;
+    }
+    if (manual) $("updateStatus").textContent = "Checking…";
+    try {
+      const res = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+      if (res.status === 404) {
+        try { localStorage.setItem(UPDATE_KEY, JSON.stringify({ time: Date.now() })); } catch (e) { /* ok */ }
+        return showUpdate(null, manual ? "No releases published yet." : null);
+      }
+      if (!res.ok) throw new Error("GitHub said " + res.status);
+      const data = await res.json();
+      const found = { version: String(data.tag_name || "").replace(/^v/i, ""), url: data.html_url };
+      try { localStorage.setItem(UPDATE_KEY, JSON.stringify({ time: Date.now(), ...found })); } catch (e) { /* ok */ }
+      showUpdate(found);
+    } catch (e) {
+      // Offline or GitHub unreachable: stay quiet unless asked.
+      if (manual) showUpdate(update, "Couldn't reach GitHub. Check your internet connection.");
+    }
+  }
+
+  $("checkUpdateBtn").addEventListener("click", () => checkForUpdates(true));
+  $("downloadUpdateBtn").addEventListener("click", () => { if (update) openUrl(update.url); });
 
   new ResizeObserver(drawGraph).observe(canvas);
   // AE loads host.jsx once per session. Reloading it here means a panel reload picks up host updates.
@@ -711,6 +773,7 @@
     applySettings();
     render();
     await loadPresets();
+    checkForUpdates(false);
     if (!hasHost) setStatus("Preview mode: not connected to After Effects");
   })();
 })();

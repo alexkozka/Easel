@@ -90,7 +90,9 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 .graph-side .icon:disabled:hover { background: var(--control); color: var(--text); }
 /* Settings sits apart, below a thin line. */
 .side-divider { grid-column: 1 / -1; height: 1px; margin: 2px 0; background: var(--line); }
-#settingsBtn { grid-column: 1 / -1; justify-self: center; }
+#settingsBtn { position: relative; grid-column: 1 / -1; justify-self: center; }
+/* Red dot when a newer Easel is on GitHub. */
+#settingsBtn.has-update::after { content: ""; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #e5534b; box-shadow: 0 0 0 2px var(--card); }
 /* Speed / Value switch in the graph corner. */
 .view-toggle { position: absolute; top: 5px; left: 5px; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--overlay); color: var(--text); font-size: 11px; opacity: .55; }
 .view-toggle:hover { opacity: 1; background: var(--control-hover); color: var(--strong); }
@@ -155,6 +157,9 @@ body.presets-large .preset.add { font-size: 20px; }
 .actions button { height: 26px; padding: 0 12px; border-radius: 4px; background: var(--control); }
 .actions button:hover { background: var(--control-hover); }
 .actions .danger { color: var(--danger); }
+.actions .accent { background: #e5534b; color: #fff; }
+.actions .accent:hover { background: #f06a62; }
+#updateStatus { flex: 1 1 140px; color: var(--muted); }
 .about { margin: 18px 0 0; color: var(--muted); font-size: 11px; }
 .about + .about { margin-top: 6px; }
 .about a { color: var(--accent); text-decoration: none; }
