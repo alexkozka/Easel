@@ -1,0 +1,20 @@
+# Signing certificate and its password: private, never commit
+signing/
+
+# Adobe's signing tool (download it yourself, see README)
+tools/
+
+# Build output
+dist/
+
+# After Effects connector working files
+ae-mcp/
+
+# System and editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+
+# Random seed file the signing tool writes when creating a certificate
+.rnd

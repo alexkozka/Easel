@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easel</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <section class="graph-card">
+      <div class="graph-area">
+        <canvas id="graph"></canvas>
+        <button id="viewToggle" class="view-toggle" title="Showing speed graph. Click for value graph" aria-label="Switch graph view"></button>
+      </div>
+      <div class="graph-side" role="toolbar" aria-label="Graph tools">
+        <button id="copyBtn" class="icon" title="Copy ease from selected keyframes" aria-label="Copy ease">
+          <svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5"/></svg>
+        </button>
+        <button id="pasteBtn" class="icon" title="Paste ease: copy an ease first" aria-label="Paste ease" disabled>
+          <svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="11.5" rx="1.5"/><path d="M6 3V2h4v1M5.5 7.5h5M5.5 10.5h3.5"/></svg>
+        </button>
+        <button id="resetBtn2" class="icon" title="Reset selected keyframes to Linear" aria-label="Reset selected keyframes to Linear">
+          <svg viewBox="0 0 16 16"><path d="M3.2 6.2A5 5 0 1 1 3 9.5"/><path d="M2.8 2.8v3.6h3.6"/></svg>
+        </button>
+        <button id="mirrorBtn" class="icon" title="Mirror easing curve (swap out and in)" aria-label="Mirror easing curve">
+          <svg viewBox="0 0 16 16"><path d="M8 2v1.5M8 6v1.5M8 10v1.5M8 14v0"/><path d="M5.5 5 2 8l3.5 3zM10.5 5 14 8l-3.5 3z"/></svg>
+        </button>
+        <span class="side-divider" aria-hidden="true"></span>
+        <button id="settingsBtn" class="icon" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 16 16"><path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5h1.5M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.6"/><circle cx="5.8" cy="11.5" r="1.6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="row">
+        <div class="field">
+          <input id="outInput" inputmode="decimal" aria-label="Out influence" title="Out influence. Arrow keys ±1, Shift ±10">
+          <button id="applyOut" title="Apply to outgoing side only" aria-label="Apply out only">
+            <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+          </button>
+        </div>
+        <div class="modes" role="group" aria-label="Keyframe type">
+          <button data-mode="bezier" title="Apply this ease (Bezier)" aria-label="Apply Bezier"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5"/></svg></button>
+          <button data-mode="linear" title="Set Linear" aria-label="Set Linear"><svg viewBox="0 0 16 16"><path d="m8 3 5 5-5 5-5-5z"/></svg></button>
+          <button data-mode="hold" title="Set Hold" aria-label="Set Hold"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9"/></svg></button>
+        </div>
+        <div class="field">
+          <button id="applyIn" title="Apply to incoming side only" aria-label="Apply in only">
+            <svg viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg>
+          </button>
+          <input id="inInput" inputmode="decimal" aria-label="In influence" title="In influence. Arrow keys ±1, Shift ±10">
+        </div>
+      </div>
+      <div id="track" class="track" title="Drag ends for influence. Drag center to change both together.">
+        <div class="rail"></div>
+        <div id="thumbOut" class="thumb"></div>
+        <div id="thumbMid" class="thumb"></div>
+        <div id="thumbIn" class="thumb"></div>
+      </div>
+    </section>
+
+    <section class="presets">
+      <div id="presetGrid" class="preset-grid"></div>
+    </section>
+    <div id="status" class="status" role="status"></div>
+  </main>
+
+  <div id="menu" class="menu" hidden>
+    <button data-action="update">Update with current curve</button>
+    <button data-action="rename">Rename</button>
+    <button data-action="delete" class="danger">Delete</button>
+  </div>
+  <section id="settings" class="sheet" hidden aria-label="Settings">
+    <header>
+      <h1>Settings</h1>
+      <button id="settingsClose" class="icon" title="Close" aria-label="Close settings">
+        <svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </header>
+
+    <h2>Appearance</h2>
+    <div class="setting">
+      <span>Appearance</span>
+      <div class="segmented" data-setting="appearance">
+        <button data-value="darkest">Darkest</button>
+        <button data-value="dark">Dark</button>
+        <button data-value="light">Light</button>
+      </div>
+    </div>
+    <div class="setting">
+      <span>Curve color</span>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="setting">
+      <span>Custom</span>
+      <div class="hex">
+        <span id="hexPreview" class="hex-preview"></span>
+        <input id="hexInput" maxlength="7" spellcheck="false" aria-label="Custom curve color, hex">
+      </div>
+    </div>
+    <div class="setting">
+      <span>Preset icons</span>
+      <div class="segmented" data-setting="presetSize">
+        <button data-value="small">Small</button>
+        <button data-value="large">Large</button>
+      </div>
+    </div>
+
+    <h2>Behavior</h2>
+    <div class="setting">
+      <span>Clicking a preset</span>
+      <div class="segmented" data-setting="presetClick">
+        <button data-value="apply">Applies it</button>
+        <button data-value="load">Loads it</button>
+      </div>
+    </div>
+    <div class="setting">
+      <span>Show selected keyframes' ease</span>
+      <div class="segmented" data-setting="followSelection">
+        <button data-value="false">Off</button>
+        <button data-value="true">On</button>
+      </div>
+    </div>
+    <div class="setting">
+      <span>Whole-number influence</span>
+      <div class="segmented" data-setting="snap">
+        <button data-value="false">Off</button>
+        <button data-value="true">On</button>
+      </div>
+    </div>
+
+    <h2>Preset library</h2>
+    <div class="actions">
+      <button id="exportBtn">Export…</button>
+      <button id="importBtn">Import…</button>
+      <button id="resetBtn" class="danger">Reset to defaults</button>
+    </div>
+
+    <p class="about"><span id="aboutVersion">Easel</span> · Settings and presets are saved in your user folder.</p>
+    <p class="about"><a id="supportLink" href="#" hidden>☕ Buy me a coffee</a></p>
+  </section>
+
+  <form id="renameForm" class="rename" hidden>
+    <input id="renameInput" maxlength="40" aria-label="Preset name">
+  </form>
+
+  <script src="js/curve.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
