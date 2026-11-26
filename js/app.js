@@ -336,8 +336,9 @@
     state.presets.forEach(p => {
       const b = document.createElement("button");
       b.className = "preset";
-      const verb = settings.presetClick === "apply" ? "apply" : "load into the graph";
-      b.title = `${p.name}  (${round(p.out)} / ${round(p.in)})\nClick to ${verb}, drag to reorder, right-click for options`;
+      // Tooltip: the name, plus the values when the name isn't already the values.
+      const values = `${round(p.out)} / ${round(p.in)}`;
+      b.title = p.name === values ? p.name : `${p.name}  (${values})`;
       b.setAttribute("aria-label", p.name);
       b.innerHTML = presetIcon(p);
       b._preset = p;
