@@ -111,6 +111,14 @@ function easelApplyKey(prop, k, doIn, doOut, o) {
         prop.setInterpolationTypeAtKey(k, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR);
         return true;
     }
+    // Auto Bezier: the whole keyframe becomes Auto Bezier (AE's round keyframe icon).
+    if (o.mode === "autobezier") {
+        if (!prop.isInterpolationTypeValid(KeyframeInterpolationType.BEZIER)) return false;
+        prop.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
+        prop.setTemporalContinuousAtKey(k, true);
+        prop.setTemporalAutoBezierAtKey(k, true);
+        return true;
+    }
     if (o.mode === "hold") {
         var HOLD = KeyframeInterpolationType.HOLD;
         if (!prop.isInterpolationTypeValid(HOLD)) return false;
@@ -137,7 +145,7 @@ function easelApplyKey(prop, k, doIn, doOut, o) {
     return true;
 }
 
-// mode: "bezier" | "linear" | "hold" | "reset". sides: "both" | "out" | "in" | "all".
+// mode: "bezier" | "linear" | "hold" | "reset" | "autobezier". sides: "both" | "out" | "in" | "all".
 // "all" eases both sides of every selected key, including the sides facing unselected keys.
 // In every mode, a selected first or last key also gets its outside-the-timeline side set.
 function easelApply(outInf, inInf, outSlope, inSlope, mode, sides) {

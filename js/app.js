@@ -63,7 +63,7 @@
     const call = `easelApply(${e.out},${e.in},${e.outSlope},${e.inSlope},"${mode}","${sides}")`;
     const r = parseResult(await evalHost(call));
     applying = false;
-    const verb = mode === "reset" ? "Reset to Linear" : ease ? "Pasted to" : "Applied to";
+    const verb = mode === "reset" ? "Reset to Linear" : mode === "autobezier" ? "Auto Bezier" : ease ? "Pasted to" : "Applied to";
     if (r.ok) setStatus(`${verb}: ${r.keys} keyframe${r.keys === 1 ? "" : "s"}`);
     else if (quiet && /select keyframes/i.test(r.error)) setStatus("No keyframes selected");
     else setStatus(r.error, true);
