@@ -128,7 +128,7 @@
   const canvas = $("graph");
   const ctx = canvas.getContext("2d");
   // Small padding: the tool buttons sit beside the graph, not over it.
-  const PAD = { x: 12, top: 14, bottom: 12 };
+  const PAD = { x: 12, top: 14, bottom: 24 }; // bottom leaves room for the status text
   const Y_MIN = -0.35, Y_MAX = 1.35;
 
   function box() {
