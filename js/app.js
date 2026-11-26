@@ -17,7 +17,7 @@
   ].map((p, i) => ({ id: "default-" + i, name: `${p[0]} / ${p[1]}`, out: p[0], in: p[1], outSlope: 0, inSlope: 0 }));
 
   const ACCENTS = ["#6c9fe6", "#4fc3c8", "#79c27a", "#e6c35c", "#e8925a", "#e57aa8", "#a98be8", "#d6d6d6"];
-  const DEFAULT_SETTINGS = { accent: ACCENTS[0], presetSize: "small", presetClick: "apply", snap: true, followSelection: false, appearance: "dark", view: "speed" };
+  const DEFAULT_SETTINGS = { accent: "#a98be8", presetSize: "small", presetClick: "apply", snap: true, followSelection: false, appearance: "dark", view: "speed" };
   const settings = { ...DEFAULT_SETTINGS };
 
   // Keep in step with CSXS/manifest.xml (build.ps1 checks they match).
