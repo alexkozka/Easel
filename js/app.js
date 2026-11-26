@@ -234,18 +234,27 @@
     let which = dist(h.out) <= dist(h.in) ? "out" : "in";
     if (state.view === "speed") which = Math.abs(toX(h.out[0]) - px) <= Math.abs(toX(h.in[0]) - px) ? "out" : "in";
     canvas.setPointerCapture(ev.pointerId);
-    dragHandle(which, ev);
-    const move = e => dragHandle(which, e);
+    // A handle only moves once the pointer travels 3px, so a plain click (or the
+    // two clicks of a double-click) never changes the curve.
+    let moved = false;
+    const move = e => {
+      if (!moved && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 3) return;
+      moved = true;
+      dragHandle(which, e);
+    };
     const up = () => {
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
-      commit();
+      if (moved) commit();
     };
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
   });
+
+  // Double-click the graph: apply its current ease to the selected keyframes.
+  canvas.addEventListener("dblclick", () => apply("bezier", "both"));
 
   // ---------- Influence track ----------
   function bindThumb(el, onDrag) {

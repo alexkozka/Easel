@@ -6,10 +6,10 @@ A free keyframe easing panel for Adobe After Effects.
 
 ## What it does
 
-- **Curve graph:** drag the handles to shape the ease. Switch between the speed graph and the value graph (the value graph also allows overshoot).
+- **Curve graph:** drag the handles to shape the ease, and double-click the graph to apply it to the selected keyframes. Switch between the speed graph and the value graph (the value graph also allows overshoot).
 - **Influence:** type the out and in values, or drag the slider. The middle handle changes both together.
 - **Applies as you go:** graph, slider and number changes go straight to the selected keyframes when you release.
-- **Keyframe types:** Bezier, Linear and Hold. The arrow buttons apply only the outgoing or incoming side.
+- **Keyframe types:** Auto Bezier, Linear and Hold. The arrow buttons apply only the outgoing or incoming side of the graph's ease.
 - **Copy and paste ease** from one set of keyframes to another.
 - **Mirror** the curve and **reset** keyframes to Linear.
 - **Presets:** save your own, click to apply, drag to reorder, right-click to rename, update or delete. Export and import them as a file.
