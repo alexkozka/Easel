@@ -10,11 +10,11 @@
   const round = v => Math.round(v * 10) / 10;
   const hasHost = !!(window.__adobe_cep__ && window.__adobe_cep__.evalScript);
 
+  // Built-in presets as [out, in] influence. Each is named by its values, e.g. "15 / 85".
   const DEFAULT_PRESETS = [
-    ["85 in", 15, 85], ["85 out", 85, 15], ["75 in out", 75, 75],
-    ["Easy Ease", 33, 33], ["Gentle", 50, 50], ["Smooth", 60, 60], ["Strong", 80, 80],
-    ["Extreme", 100, 100], ["Launch", 5, 100], ["Slam", 100, 5]
-  ].map((p, i) => ({ id: "default-" + i, name: p[0], out: p[1], in: p[2], outSlope: 0, inSlope: 0 }));
+    [15, 85], [85, 15], [75, 75], [33, 33], [50, 50], [60, 60], [80, 80],
+    [100, 100], [5, 100], [100, 5]
+  ].map((p, i) => ({ id: "default-" + i, name: `${p[0]} / ${p[1]}`, out: p[0], in: p[1], outSlope: 0, inSlope: 0 }));
 
   const ACCENTS = ["#6c9fe6", "#4fc3c8", "#79c27a", "#e6c35c", "#e8925a", "#e57aa8", "#a98be8", "#d6d6d6"];
   const DEFAULT_SETTINGS = { accent: ACCENTS[0], presetSize: "small", presetClick: "apply", snap: true, followSelection: false, appearance: "dark", view: "speed" };
