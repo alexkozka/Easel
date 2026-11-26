@@ -17,7 +17,7 @@
   ].map((p, i) => ({ id: "default-" + i, name: `${p[0]} / ${p[1]}`, out: p[0], in: p[1], outSlope: 0, inSlope: 0 }));
 
   const ACCENTS = ["#6c9fe6", "#4fc3c8", "#79c27a", "#e6c35c", "#e8925a", "#e57aa8", "#a98be8", "#d6d6d6"];
-  const DEFAULT_SETTINGS = { accent: "#a98be8", presetSize: "small", presetClick: "apply", snap: true, followSelection: false, appearance: "dark", view: "speed" };
+  const DEFAULT_SETTINGS = { accent: "#a98be8", iconSize: "medium", presetClick: "apply", snap: true, followSelection: false, appearance: "dark", view: "speed" };
   const settings = { ...DEFAULT_SETTINGS };
 
   // Keep in step with CSXS/manifest.xml (build.ps1 checks they match).
@@ -532,7 +532,9 @@
     if (!["darkest", "dark", "light"].includes(settings.appearance)) settings.appearance = "dark";
     document.documentElement.dataset.theme = settings.appearance;
     document.documentElement.style.setProperty("--accent", visibleAccent(settings.accent, settings.appearance));
-    document.body.classList.toggle("presets-large", settings.presetSize === "large");
+    if (!["small", "medium", "large"].includes(settings.iconSize)) settings.iconSize = "medium";
+    document.body.classList.toggle("presets-small", settings.iconSize === "small");
+    document.body.classList.toggle("presets-large", settings.iconSize === "large");
     state.view = settings.view === "value" ? "value" : "speed";
     $("viewToggle").textContent = state.view === "speed" ? "Speed" : "Value";
     $("viewToggle").title = state.view === "speed" ? "Showing speed graph. Click for value graph" : "Showing value graph. Click for speed graph";
@@ -553,6 +555,10 @@
         if (data && typeof data[k] === typeof DEFAULT_SETTINGS[k]) settings[k] = data[k];
       });
       if (!validHex(settings.accent)) settings.accent = DEFAULT_SETTINGS.accent;
+      // Older versions had two icon sizes: their "small" is today's "medium".
+      if (data && typeof data.iconSize !== "string" && typeof data.presetSize === "string") {
+        settings.iconSize = data.presetSize === "large" ? "large" : "medium";
+      }
       // Older versions saved "theme" (dark / medium / light). Carry the look over.
       if (data && typeof data.appearance !== "string" && typeof data.theme === "string") {
         settings.appearance = { dark: "darkest", medium: "dark", default: "dark", light: "light" }[data.theme] || "dark";
@@ -564,7 +570,7 @@
     settings[key] = value;
     applySettings();
     saveSettings();
-    if (key === "presetSize" || key === "presetClick") renderPresets();
+    if (key === "iconSize" || key === "presetClick") renderPresets();
   }
 
   function renderSettings() {

@@ -131,6 +131,11 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 .preset.drop-after { box-shadow: 3px 0 0 var(--accent); }
 .preset.add { color: var(--text); background: var(--control); font-size: 15px; line-height: 1; }
 
+/* Icon sizes (Settings): Medium is the .preset size above. */
+body.presets-small .preset-grid { grid-template-columns: repeat(auto-fill, 22px); gap: 3px; }
+body.presets-small .preset { width: 22px; height: 22px; }
+body.presets-small .preset svg { width: 17px; height: 14px; }
+body.presets-small .preset.add { font-size: 13px; }
 body.presets-large .preset-grid { grid-template-columns: repeat(auto-fill, 40px); gap: 5px; }
 body.presets-large .preset { width: 40px; height: 40px; }
 body.presets-large .preset svg { width: 32px; height: 26px; }
