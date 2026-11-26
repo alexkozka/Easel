@@ -13,7 +13,7 @@ A free keyframe easing panel for Adobe After Effects.
 - **Copy and paste ease** from one set of keyframes to another.
 - **Mirror** the curve and **reset** keyframes to Linear.
 - **Presets:** save your own, click to apply, drag to reorder, right-click to rename, update or delete. Export and import them as a file.
-- **Settings:** Darkest, Dark or Light appearance, curve color, preset icon size, and more.
+- **Settings:** Darkest, Dark or Light appearance, accent color, preset icon size, and more.
 
 ## Install
 

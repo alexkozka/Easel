@@ -519,7 +519,7 @@
   // ---------- Settings ----------
   const validHex = v => /^#[0-9a-f]{6}$/i.test(v);
 
-  // On the Light appearance a very light curve color would vanish, so draw a darker
+  // On the Light appearance a very light accent color would vanish, so draw a darker
   // shade of it there. The chosen color itself is kept unchanged.
   function visibleAccent(hex, appearance) {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -586,7 +586,7 @@
     s.dataset.color = color;
     s.style.background = color;
     s.title = color;
-    s.setAttribute("aria-label", "Curve color " + color);
+    s.setAttribute("aria-label", "Accent color " + color);
     s.addEventListener("click", () => setSetting("accent", color));
     $("swatches").appendChild(s);
   });
