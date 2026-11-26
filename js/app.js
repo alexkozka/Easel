@@ -41,10 +41,15 @@
     catch (e) { return { ok: false, error: text && text !== "undefined" ? text : "After Effects did not respond" }; }
   }
 
+  // Messages fade out on their own: after 2 s, or 6 s for errors.
+  let statusTimer = null;
   function setStatus(text, isError) {
     const el = $("status");
+    clearTimeout(statusTimer);
     el.textContent = text || "";
     el.classList.toggle("error", !!isError);
+    el.classList.remove("faded");
+    if (text) statusTimer = setTimeout(() => el.classList.add("faded"), isError ? 6000 : 2000);
   }
 
   // Only one apply runs at a time. The newest waiting request replaces older ones.

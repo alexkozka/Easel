@@ -173,6 +173,8 @@ body.presets-large .preset.add { font-size: 20px; }
 /* Status message, centered under the graph baseline. */
 .status { position: absolute; left: 8px; right: 8px; bottom: 4px; height: 14px; line-height: 14px; text-align: center; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: .55; }
 .status.error { color: var(--danger); opacity: .9; }
+.status { transition: opacity .4s; }
+.status.faded { opacity: 0; }
 
 .menu { position: fixed; z-index: 10; min-width: 170px; padding: 3px; background: var(--menu); border: 1px solid var(--menu-line); border-radius: 4px; box-shadow: 0 4px 14px #0008; }
 .menu[hidden], .rename[hidden] { display: none; }
