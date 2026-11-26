@@ -112,6 +112,8 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 .modes { display: flex; padding: 2px; border-radius: 4px; background: var(--control); }
 .modes button { width: 30px; height: 20px; display: grid; place-items: center; border-radius: 3px; }
 .modes button:hover { background: var(--control-hover); }
+/* The Bezier button applies the graph's ease: filled in the accent color as the main action. */
+.modes [data-mode="bezier"] svg { fill: var(--accent); stroke: var(--accent); }
 .modes button:disabled { opacity: .35; }
 .modes button:disabled:hover { background: none; }
 
