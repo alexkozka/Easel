@@ -7,6 +7,8 @@
   const MIN_INF = 0.1;
   const THUMB_RANGE = 0.44; // Outer handles stop short of the fixed center handle.
   const clampInf = v => Math.max(MIN_INF, Math.min(100, v));
+  // After Effects' lowest influence is 0.1%. It's shown as 0, but 0.1 is what gets applied.
+  const shown = v => (v <= MIN_INF ? 0 : Math.round(v * 10) / 10);
   const round = v => Math.round(v * 10) / 10;
   const hasHost = !!(window.__adobe_cep__ && window.__adobe_cep__.evalScript);
 
@@ -121,8 +123,8 @@
   }
 
   function render() {
-    if (document.activeElement !== $("outInput")) $("outInput").value = state.out;
-    if (document.activeElement !== $("inInput")) $("inInput").value = state.in;
+    if (document.activeElement !== $("outInput")) $("outInput").value = shown(state.out);
+    if (document.activeElement !== $("inInput")) $("inInput").value = shown(state.in);
     const l = state.out * THUMB_RANGE, r = 100 - state.in * THUMB_RANGE;
     $("thumbOut").style.left = l + "%";
     $("thumbIn").style.left = r + "%";
@@ -288,7 +290,7 @@
     const accept = () => {
       const v = parseFloat(input.value);
       if (!isNaN(v)) { editInfluence({ ...state, [key]: v }); commit(); }
-      input.value = state[key];
+      input.value = shown(state[key]);
     };
     input.addEventListener("change", accept);
     input.addEventListener("focus", () => input.select());
@@ -297,11 +299,11 @@
       if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
         ev.preventDefault();
         const step = (ev.shiftKey ? 10 : 1) * (ev.key === "ArrowUp" ? 1 : -1);
-        editInfluence({ ...state, [key]: state[key] + step });
-        input.value = state[key];
+        editInfluence({ ...state, [key]: shown(state[key]) + step });
+        input.value = shown(state[key]);
       }
     });
-    input.addEventListener("blur", () => { input.value = state[key]; });
+    input.addEventListener("blur", () => { input.value = shown(state[key]); });
   }
   bindInput($("outInput"), "out");
   bindInput($("inInput"), "in");
@@ -351,7 +353,7 @@
       const b = document.createElement("button");
       b.className = "preset";
       // Tooltip: the name, plus the values when the name isn't already the values.
-      const values = `${round(p.out)} / ${round(p.in)}`;
+      const values = `${shown(p.out)} / ${shown(p.in)}`;
       b.title = p.name === values ? p.name : `${p.name}  (${values})`;
       b.setAttribute("aria-label", p.name);
       b.innerHTML = presetIcon(p);
@@ -468,7 +470,7 @@
   function addPreset() {
     const p = {
       id: "p" + Date.now().toString(36),
-      name: `${round(state.out)} / ${round(state.in)}`,
+      name: `${shown(state.out)} / ${shown(state.in)}`,
       out: state.out, in: state.in, outSlope: state.outSlope, inSlope: state.inSlope
     };
     state.presets.push(p);
