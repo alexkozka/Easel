@@ -392,11 +392,24 @@
       const grid = $("presetGrid"), gr = grid.getBoundingClientRect();
       if (e.clientY < gr.top + 12) grid.scrollTop -= 8;
       else if (e.clientY > gr.bottom - 12) grid.scrollTop += 8;
-      clearMarks();
       const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const over = hit && hit.closest(".preset:not(.add)");
+      let over = hit && hit.closest(".preset:not(.add)");
+      // In a gap between presets (where the marker line sits) nothing is hit:
+      // use the preset right next to the pointer in that row, or keep the marker.
+      if (!over) {
+        let best = null, bestDist = Infinity;
+        grid.querySelectorAll(".preset:not(.add)").forEach(p => {
+          const r = p.getBoundingClientRect();
+          if (e.clientY < r.top - 4 || e.clientY > r.bottom + 4) return;
+          const d = e.clientX < r.left ? r.left - e.clientX : e.clientX > r.right ? e.clientX - r.right : 0;
+          if (d < bestDist) { bestDist = d; best = p; }
+        });
+        if (!best || bestDist > 8) return;
+        over = best;
+      }
+      clearMarks();
       target = null;
-      if (over && over !== el) {
+      if (over !== el) {
         const r = over.getBoundingClientRect();
         const after = e.clientX > r.left + r.width / 2;
         over.classList.add(after ? "drop-after" : "drop-before");
