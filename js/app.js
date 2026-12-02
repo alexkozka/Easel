@@ -228,31 +228,38 @@
     if (state.view === "value") setEase(next); else editInfluence(next);
   }
 
-  canvas.addEventListener("pointerdown", ev => {
+  // Drags use plain mouse events tracked on the whole window. Pointer capture
+  // isn't reliable in After Effects' panel browser on macOS.
+  function trackDrag(onMove, onEnd) {
+    const move = e => onMove(e);
+    const up = e => {
+      window.removeEventListener("mousemove", move, true);
+      window.removeEventListener("mouseup", up, true);
+      window.removeEventListener("blur", up);
+      onEnd(e);
+    };
+    window.addEventListener("mousemove", move, true);
+    window.addEventListener("mouseup", up, true);
+    window.addEventListener("blur", up);
+  }
+
+  canvas.addEventListener("mousedown", ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
     const rect = canvas.getBoundingClientRect();
     const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
     const h = handles();
     const dist = p => Math.hypot(toX(p[0]) - px, toY(p[1]) - py);
     let which = dist(h.out) <= dist(h.in) ? "out" : "in";
     if (state.view === "speed") which = Math.abs(toX(h.out[0]) - px) <= Math.abs(toX(h.in[0]) - px) ? "out" : "in";
-    canvas.setPointerCapture(ev.pointerId);
     // A handle only moves once the pointer travels 3px, so a plain click (or the
     // two clicks of a double-click) never changes the curve.
     let moved = false;
-    const move = e => {
+    trackDrag(e => {
       if (!moved && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 3) return;
       moved = true;
       dragHandle(which, e);
-    };
-    const up = () => {
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", up);
-      if (moved) commit();
-    };
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
+    }, () => { if (moved) commit(); });
   });
 
   // Double-click the graph: apply its current ease to the selected keyframes.
@@ -260,21 +267,12 @@
 
   // ---------- Influence track ----------
   function bindThumb(el, onDrag) {
-    el.addEventListener("pointerdown", ev => {
+    el.addEventListener("mousedown", ev => {
+      if (ev.button !== 0) return;
       ev.preventDefault();
-      el.setPointerCapture(ev.pointerId);
       const startX = ev.clientX, startOut = state.out, startIn = state.in;
       const width = $("track").clientWidth;
-      const move = e => onDrag(((e.clientX - startX) / width) * (100 / THUMB_RANGE), startOut, startIn);
-      const up = () => {
-        el.removeEventListener("pointermove", move);
-        el.removeEventListener("pointerup", up);
-        el.removeEventListener("pointercancel", up);
-        commit();
-      };
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
+      trackDrag(e => onDrag(((e.clientX - startX) / width) * (100 / THUMB_RANGE), startOut, startIn), commit);
     });
   }
   bindThumb($("thumbOut"), (d, o) => editInfluence({ ...state, out: o + d }));
@@ -358,7 +356,7 @@
       b.setAttribute("aria-label", p.name);
       b.innerHTML = presetIcon(p);
       b._preset = p;
-      b.addEventListener("pointerdown", ev => startPresetDrag(ev, b, p));
+      b.addEventListener("mousedown", ev => startPresetDrag(ev, b, p));
       b.addEventListener("click", () => {
         if (dragJustEnded) return;
         setEase(p);
@@ -381,7 +379,6 @@
     if (ev.button !== 0) return;
     const sx = ev.clientX, sy = ev.clientY;
     let dragging = false, target = null;
-    el.setPointerCapture(ev.pointerId);
     const clearMarks = () => document.querySelectorAll(".drop-before, .drop-after")
       .forEach(n => n.classList.remove("drop-before", "drop-after"));
 
@@ -417,9 +414,6 @@
       }
     };
     const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
       clearMarks();
       el.classList.remove("dragging");
       if (!dragging) return;
@@ -437,9 +431,7 @@
       persist();
       setStatus(`Moved "${p.name}"`);
     };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    trackDrag(move, up);
   }
 
   // ---------- Storage ----------
@@ -544,7 +536,7 @@
   $("renameForm").addEventListener("submit", ev => { ev.preventDefault(); finishRename(true); });
   $("renameInput").addEventListener("blur", () => finishRename(true));
   $("renameInput").addEventListener("keydown", ev => { if (ev.key === "Escape") finishRename(false); });
-  document.addEventListener("pointerdown", ev => {
+  document.addEventListener("mousedown", ev => {
     if (!$("menu").hidden && !$("menu").contains(ev.target)) $("menu").hidden = true;
   });
   // Clicking anywhere outside the panel (it loses focus) or pressing Escape closes the menu.
@@ -708,9 +700,9 @@
   // Skipped while the mouse is down in the panel, a number field has focus or an
   // apply is running, so it never overwrites an edit in progress.
   let pointerDown = false, polling = false, selectionKey = null;
-  document.addEventListener("pointerdown", () => { pointerDown = true; }, true);
-  window.addEventListener("pointerup", () => { pointerDown = false; }, true);
-  window.addEventListener("pointercancel", () => { pointerDown = false; }, true);
+  document.addEventListener("mousedown", () => { pointerDown = true; }, true);
+  window.addEventListener("mouseup", () => { pointerDown = false; }, true);
+  window.addEventListener("blur", () => { pointerDown = false; });
 
   async function pollSelection() {
     if (!hasHost || !settings.followSelection || polling || applying || pointerDown || document.hidden) return;
