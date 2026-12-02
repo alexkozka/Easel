@@ -388,6 +388,10 @@
     const move = e => {
       if (!dragging && Math.hypot(e.clientX - sx, e.clientY - sy) < 5) return;
       if (!dragging) { dragging = true; el.classList.add("dragging"); }
+      // Near the top or bottom of the preset area, scroll so hidden rows can be reached.
+      const grid = $("presetGrid"), gr = grid.getBoundingClientRect();
+      if (e.clientY < gr.top + 12) grid.scrollTop -= 8;
+      else if (e.clientY > gr.bottom - 12) grid.scrollTop += 8;
       clearMarks();
       const hit = document.elementFromPoint(e.clientX, e.clientY);
       const over = hit && hit.closest(".preset:not(.add)");
@@ -530,6 +534,9 @@
   document.addEventListener("pointerdown", ev => {
     if (!$("menu").hidden && !$("menu").contains(ev.target)) $("menu").hidden = true;
   });
+  // Clicking anywhere outside the panel (it loses focus) or pressing Escape closes the menu.
+  window.addEventListener("blur", () => { $("menu").hidden = true; });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") $("menu").hidden = true; });
   document.addEventListener("contextmenu", ev => ev.preventDefault());
 
   // ---------- Settings ----------

@@ -124,21 +124,24 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 #thumbMid:hover { background: var(--strong); }
 
 .presets { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 6px; }
-.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, 28px); gap: 4px; }
-.preset { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 3px; background: var(--well); color: var(--accent); }
+/* Three rows show; more presets scroll with the mouse wheel (scrollbar hidden). */
+.preset-grid { --gap: 4px; display: grid; grid-template-columns: repeat(auto-fill, 28px); gap: var(--gap); max-height: calc(3 * 28px + 2 * var(--gap) + 4px); overflow-y: auto; padding: 2px 4px; margin: -2px -4px; }
+.preset { width: 28px; height: 28px; position: relative; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 3px; background: var(--well); color: var(--accent); }
 .preset:hover { border-color: var(--accent); background: var(--preset-hover); }
 .preset svg { width: 22px; height: 18px; stroke-width: 1.5; }
 .preset.dragging { opacity: .35; }
-.preset.drop-before { box-shadow: -3px 0 0 var(--accent); }
-.preset.drop-after { box-shadow: 3px 0 0 var(--accent); }
+/* Drop marker: a thin line centered in the gap before or after a preset. */
+.preset.drop-before::before, .preset.drop-after::after { content: ""; position: absolute; top: -1px; bottom: -1px; width: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
+.preset.drop-before::before { left: calc(-2px - var(--gap) / 2); }
+.preset.drop-after::after { right: calc(-2px - var(--gap) / 2); }
 .preset.add { color: var(--text); background: var(--control); font-size: 15px; line-height: 1; }
 
 /* Icon sizes (Settings): Medium is the .preset size above. */
-body.presets-small .preset-grid { grid-template-columns: repeat(auto-fill, 22px); gap: 3px; }
+body.presets-small .preset-grid { --gap: 3px; grid-template-columns: repeat(auto-fill, 22px); max-height: calc(3 * 22px + 2 * var(--gap) + 4px); }
 body.presets-small .preset { width: 22px; height: 22px; }
 body.presets-small .preset svg { width: 17px; height: 14px; }
 body.presets-small .preset.add { font-size: 13px; }
-body.presets-large .preset-grid { grid-template-columns: repeat(auto-fill, 40px); gap: 5px; }
+body.presets-large .preset-grid { --gap: 5px; grid-template-columns: repeat(auto-fill, 40px); max-height: calc(3 * 40px + 2 * var(--gap) + 4px); }
 body.presets-large .preset { width: 40px; height: 40px; }
 body.presets-large .preset svg { width: 32px; height: 26px; }
 body.presets-large .preset.add { font-size: 20px; }
