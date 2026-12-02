@@ -2,7 +2,10 @@
 
 A free keyframe easing panel for Adobe After Effects.
 
-![Easel panel](docs/screenshot.png)
+<p align="center">
+  <img src="docs/easel-panel.png" alt="Easel panel with the speed graph, influence controls and presets" width="380">
+  <img src="docs/easel-settings.png" alt="Easel settings" width="380">
+</p>
 
 ## What it does
 
