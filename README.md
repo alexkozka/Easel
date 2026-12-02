@@ -21,7 +21,7 @@ A free keyframe easing panel for Adobe After Effects.
 ## Install
 
 1. Download the latest `Easel-x.x.x.zxp` from the [Releases](../../releases) page.
-2. Install it with a free ZXP installer, for example [ZXP Installer by aescripts](https://aescripts.com/learn/zxp-installer/) or [Anastasiy's Extension Manager](https://install.anastasiy.com/).
+2. Install it with the free [ZXP Installer by aescripts](https://aescripts.com/learn/zxp-installer/).
 3. Restart After Effects and open **Window > Extensions > Easel**.
 
 Requires After Effects 2022 or later. Tested on After Effects 2026 for Windows and macOS.
