@@ -373,7 +373,7 @@
     grid.textContent = "";
     const add = document.createElement("button");
     add.className = "preset add";
-    add.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 4v8M4 8h8"/></svg>'; // drawn plus: centers exactly
+    add.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 5v6M5 8h6"/></svg>'; // drawn plus: centers exactly
     add.title = "Save current curve as a preset";
     add.setAttribute("aria-label", add.title);
     add.addEventListener("click", addPreset);
