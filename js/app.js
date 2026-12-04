@@ -204,8 +204,8 @@
       line(toX(0), toY(0), toX(h.out[0]), toY(h.out[1]), color("--tangent"));
       line(toX(1), toY(1), toX(h.in[0]), toY(h.in[1]), color("--tangent"));
     }
-    dot(toX(h.out[0]), toY(h.out[1]), 4.5, color("--well"), color("--handle"));
-    dot(toX(h.in[0]), toY(h.in[1]), 4.5, color("--well"), color("--handle"));
+    dot(toX(h.out[0]), toY(h.out[1]), 4.5, color("--well"), hotHandle === "out" ? accent : color("--handle"));
+    dot(toX(h.in[0]), toY(h.in[1]), 4.5, color("--well"), hotHandle === "in" ? accent : color("--handle"));
   }
 
   function dragHandle(which, ev) {
@@ -255,12 +255,38 @@
     // A handle only moves once the pointer travels 3px, so a plain click (or the
     // two clicks of a double-click) never changes the curve.
     let moved = false;
+    graphDragging = true;
     trackDrag(e => {
       if (!moved && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 3) return;
       moved = true;
+      hotHandle = which;
       dragHandle(which, e);
-    }, () => { if (moved) commit(); });
+    }, e => {
+      graphDragging = false;
+      setHotHandle(handleNear(e));
+      if (moved) commit();
+    });
   });
+
+  // The dot under the mouse, or being dragged, is drawn in the accent color.
+  let hotHandle = null, graphDragging = false;
+  function handleNear(e) {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    if (px < 0 || py < 0 || px > rect.width || py > rect.height) return null;
+    const h = handles();
+    const dOut = Math.hypot(toX(h.out[0]) - px, toY(h.out[1]) - py);
+    const dIn = Math.hypot(toX(h.in[0]) - px, toY(h.in[1]) - py);
+    const best = Math.min(dOut, dIn);
+    return best <= 9 ? (dOut <= dIn ? "out" : "in") : null;
+  }
+  function setHotHandle(which) {
+    if (which === hotHandle) return;
+    hotHandle = which;
+    drawGraph();
+  }
+  canvas.addEventListener("mousemove", e => { if (!graphDragging) setHotHandle(handleNear(e)); });
+  canvas.addEventListener("mouseleave", () => { if (!graphDragging) setHotHandle(null); });
 
   // Double-click the graph: apply its current ease to the selected keyframes.
   canvas.addEventListener("dblclick", () => apply("bezier", "both"));
@@ -272,7 +298,11 @@
       ev.preventDefault();
       const startX = ev.clientX, startOut = state.out, startIn = state.in;
       const width = $("track").clientWidth;
-      trackDrag(e => onDrag(((e.clientX - startX) / width) * (100 / THUMB_RANGE), startOut, startIn), commit);
+      el.classList.add("active"); // accent color while dragging
+      trackDrag(e => onDrag(((e.clientX - startX) / width) * (100 / THUMB_RANGE), startOut, startIn), () => {
+        el.classList.remove("active");
+        commit();
+      });
     });
   }
   bindThumb($("thumbOut"), (d, o) => editInfluence({ ...state, out: o + d }));
