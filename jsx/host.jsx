@@ -185,6 +185,104 @@ function easelApply(outInf, inInf, outSlope, inSlope, mode, sides) {
     return '{"ok":true,"keys":' + changed + "}";
 }
 
+// ---------- Clone keys ----------
+
+function easelIsSpatialValue(prop) {
+    var t = prop.propertyValueType;
+    return t === PropertyValueType.TwoD_SPATIAL || t === PropertyValueType.ThreeD_SPATIAL;
+}
+
+// Everything needed to recreate one keyframe.
+function easelSnapshotKey(prop, k) {
+    var s = {
+        time: prop.keyTime(k), value: prop.keyValue(k),
+        inType: prop.keyInInterpolationType(k), outType: prop.keyOutInterpolationType(k),
+        inEase: prop.keyInTemporalEase(k), outEase: prop.keyOutTemporalEase(k),
+        tCont: false, tAuto: false
+    };
+    try { s.tCont = prop.keyTemporalContinuous(k); s.tAuto = prop.keyTemporalAutoBezier(k); } catch (e1) {}
+    if (easelIsSpatialValue(prop)) {
+        s.inTan = prop.keyInSpatialTangent(k); s.outTan = prop.keyOutSpatialTangent(k);
+        try { s.sCont = prop.keySpatialContinuous(k); s.sAuto = prop.keySpatialAutoBezier(k); } catch (e2) {}
+    }
+    return s;
+}
+
+// Copies a fresh KeyframeEase array (the objects AE returns can't be reused as-is everywhere).
+function easelCopyEase(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) out.push(new KeyframeEase(list[i].speed, list[i].influence));
+    return out;
+}
+
+function easelWriteKey(prop, s, time, reverse) {
+    var k = prop.addKey(time);
+    prop.setValueAtKey(k, s.value);
+    // Reversed: what came in now goes out, and the other way round.
+    var inType = reverse ? s.outType : s.inType, outType = reverse ? s.inType : s.outType;
+    var inEase = reverse ? s.outEase : s.inEase, outEase = reverse ? s.inEase : s.outEase;
+    try { prop.setInterpolationTypeAtKey(k, inType, outType); } catch (e1) {}
+    try { prop.setTemporalEaseAtKey(k, easelCopyEase(inEase), easelCopyEase(outEase)); } catch (e2) {}
+    try { prop.setTemporalContinuousAtKey(k, s.tCont); prop.setTemporalAutoBezierAtKey(k, s.tAuto); } catch (e3) {}
+    try { prop.setInterpolationTypeAtKey(k, inType, outType); } catch (e4) {}
+    if (s.inTan) {
+        try {
+            prop.setSpatialTangentsAtKey(k, reverse ? s.outTan : s.inTan, reverse ? s.inTan : s.outTan);
+            if (s.sCont !== undefined) { prop.setSpatialContinuousAtKey(k, s.sCont); prop.setSpatialAutoBezierAtKey(k, s.sAuto); }
+        } catch (e5) {}
+    }
+}
+
+// Copies the selected keyframes to the playhead. The earliest selected key (or, reversed,
+// the latest) lands at the playhead; spacing is kept across all selected properties.
+// reverse: mirror the timing so the motion plays backwards. selectNew: select the copies.
+function easelClone(reverse, selectNew) {
+    var undoOpen = false, count = 0;
+    try {
+        var comp = app.project ? app.project.activeItem : null;
+        var targets = easelTargets();
+        if (!targets.length) return easelError("Select keyframes first");
+
+        // Snapshot first: adding keys shifts key indexes.
+        var jobs = [], first = Infinity, last = -Infinity, t, i;
+        for (t = 0; t < targets.length; t++) {
+            var p = targets[t], keys = [], sel = p.selectedKeys;
+            for (i = 0; i < sel.length; i++) {
+                var s = easelSnapshotKey(p, sel[i]);
+                keys.push(s);
+                if (s.time < first) first = s.time;
+                if (s.time > last) last = s.time;
+            }
+            jobs.push({ prop: p, keys: keys });
+        }
+        var playhead = comp.time;
+
+        app.beginUndoGroup(reverse ? "Easel: reversed clone" : "Easel: clone keys");
+        undoOpen = true;
+        for (t = 0; t < jobs.length; t++) {
+            var job = jobs[t], newTimes = [];
+            for (i = 0; i < job.keys.length; i++) {
+                var src = job.keys[i];
+                var time = reverse ? playhead + (last - src.time) : playhead + (src.time - first);
+                easelWriteKey(job.prop, src, time, reverse);
+                newTimes.push(time);
+                count++;
+            }
+            // Selection: the copies (selectNew) or the original keys, found again by time.
+            var prop = job.prop, keepTimes = [];
+            if (selectNew) keepTimes = newTimes;
+            else for (i = 0; i < job.keys.length; i++) keepTimes.push(job.keys[i].time);
+            for (i = 1; i <= prop.numKeys; i++) prop.setSelectedAtKey(i, false);
+            for (i = 0; i < keepTimes.length; i++) prop.setSelectedAtKey(prop.nearestKeyIndex(keepTimes[i]), true);
+        }
+    } catch (err) {
+        return easelError(err.toString());
+    } finally {
+        if (undoOpen) app.endUndoGroup();
+    }
+    return '{"ok":true,"keys":' + count + "}";
+}
+
 // Reads the ease of the first selected span back into the panel.
 function easelRead() {
     try {

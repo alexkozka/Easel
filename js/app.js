@@ -350,6 +350,18 @@
   $("copyBtn").addEventListener("click", copyEase);
   $("pasteBtn").addEventListener("click", pasteEase);
   updatePasteButton();
+
+  // Clone selected keys to the playhead. Alt: select the copies. Shift: reversed clone.
+  let cloning = false;
+  $("cloneBtn").addEventListener("click", async ev => {
+    if (cloning) return;
+    cloning = true;
+    const reverse = ev.shiftKey, select = ev.altKey;
+    const r = parseResult(await evalHost(`easelClone(${reverse}, ${select})`));
+    cloning = false;
+    if (!r.ok) return setStatus(r.error, true);
+    setStatus(`${reverse ? "Reversed clone" : "Cloned"}: ${r.keys} keyframe${r.keys === 1 ? "" : "s"}${select ? ", selected" : ""}`);
+  });
   // Reset: keyframes go Linear, and the graph shows a straight line to match.
   // A speed of 1x the average on both sides puts the handles on the diagonal.
   $("resetBtn2").addEventListener("click", () => {
