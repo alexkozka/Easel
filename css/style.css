@@ -89,7 +89,9 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 .toolbar .icon svg { width: 16px; height: 16px; }
 .toolbar .icon:hover { background: var(--control-hover); color: var(--strong); }
 .toolbar .icon:disabled:hover { background: var(--control); color: var(--text); }
-#settingsBtn { position: relative; margin-left: auto; }
+/* Settings is lighter than the action buttons: just the icon, a soft background on hover. */
+#settingsBtn { position: relative; margin-left: auto; background: transparent; color: var(--muted); }
+#settingsBtn:hover { background: var(--control); color: var(--strong); }
 /* Red dot when a newer Easel is on GitHub. */
 #settingsBtn.has-update::after { content: ""; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #e5534b; box-shadow: 0 0 0 2px var(--card); }
 /* Speed / Value switch in the graph corner. */
