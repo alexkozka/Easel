@@ -204,8 +204,8 @@
       line(toX(0), toY(0), toX(h.out[0]), toY(h.out[1]), color("--tangent"));
       line(toX(1), toY(1), toX(h.in[0]), toY(h.in[1]), color("--tangent"));
     }
-    dot(toX(h.out[0]), toY(h.out[1]), 4.5, color("--well"), hotHandle === "out" ? accent : color("--handle"));
-    dot(toX(h.in[0]), toY(h.in[1]), 4.5, color("--well"), hotHandle === "in" ? accent : color("--handle"));
+    dot(toX(h.out[0]), toY(h.out[1]), 5, color("--well"), hotHandle === "out" ? accent : color("--handle"));
+    dot(toX(h.in[0]), toY(h.in[1]), 5, color("--well"), hotHandle === "in" ? accent : color("--handle"));
   }
 
   function dragHandle(which, ev) {
@@ -278,7 +278,7 @@
     const dOut = Math.hypot(toX(h.out[0]) - px, toY(h.out[1]) - py);
     const dIn = Math.hypot(toX(h.in[0]) - px, toY(h.in[1]) - py);
     const best = Math.min(dOut, dIn);
-    return best <= 9 ? (dOut <= dIn ? "out" : "in") : null;
+    return best <= 10 ? (dOut <= dIn ? "out" : "in") : null;
   }
   function setHotHandle(which) {
     if (which === hotHandle) return;

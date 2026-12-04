@@ -117,7 +117,7 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 
 .track { position: relative; height: 20px; margin: 6px 7px 0; touch-action: none; }
 .rail { position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--line); }
-.thumb { position: absolute; top: 2px; width: 10px; height: 16px; margin-left: -5px; border: 1.5px solid var(--thumb); border-radius: 4px; background: var(--card); }
+.thumb { position: absolute; top: 1px; width: 11px; height: 18px; margin-left: -5.5px; border: 1.5px solid var(--thumb); border-radius: 4px; background: var(--card); }
 /* Hover and drag: the accent color. */
 .thumb:hover, .thumb.active { border-color: var(--accent); }
 /* Middle handle (moves in and out together) is filled to set it apart. */
