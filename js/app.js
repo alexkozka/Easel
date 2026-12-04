@@ -347,6 +347,7 @@
     setEase({ out: state.in, in: state.out, outSlope: state.inSlope, inSlope: state.outSlope });
     commit();
   });
+  $("applyBtn").addEventListener("click", () => apply("bezier", "both"));
   $("copyBtn").addEventListener("click", copyEase);
   $("pasteBtn").addEventListener("click", pasteEase);
   updatePasteButton();
@@ -598,6 +599,9 @@
     state.view = settings.view === "value" ? "value" : "speed";
     $("viewToggle").textContent = state.view === "speed" ? "Speed" : "Value";
     $("viewToggle").title = state.view === "speed" ? "Showing speed graph. Click for value graph" : "Showing value graph. Click for speed graph";
+    // When clicking a preset only loads it, an Apply button shows next to Settings.
+    $("applyBtn").hidden = settings.presetClick !== "load";
+    $("settingsBtn").classList.toggle("paired", settings.presetClick === "load");
     renderSettings();
     drawGraph();
   }
