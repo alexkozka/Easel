@@ -347,7 +347,6 @@
     setEase({ out: state.in, in: state.out, outSlope: state.inSlope, inSlope: state.outSlope });
     commit();
   });
-  $("applyBtn").addEventListener("click", () => apply("bezier", "both"));
   $("copyBtn").addEventListener("click", copyEase);
   $("pasteBtn").addEventListener("click", pasteEase);
   updatePasteButton();
@@ -394,7 +393,7 @@
         if (dragJustEnded) return;
         setEase(p);
         if (settings.presetClick === "apply") apply("bezier", "both");
-        else setStatus(`Loaded "${p.name}"`);
+        else setStatus(`Loaded "${p.name}" · double-click to apply`);
       });
       // When a click only loads, a double-click applies.
       b.addEventListener("dblclick", () => {
@@ -605,9 +604,8 @@
     state.view = settings.view === "value" ? "value" : "speed";
     $("viewToggle").textContent = state.view === "speed" ? "Speed" : "Value";
     $("viewToggle").title = state.view === "speed" ? "Showing speed graph. Click for value graph" : "Showing value graph. Click for speed graph";
-    // When clicking a preset only loads it, an Apply button shows next to Settings.
-    $("applyBtn").hidden = settings.presetClick !== "load";
-    $("settingsBtn").classList.toggle("paired", settings.presetClick === "load");
+    // Settings note on how to apply when a click only loads.
+    $("loadHint").hidden = settings.presetClick !== "load";
     renderSettings();
     drawGraph();
   }

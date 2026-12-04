@@ -15,7 +15,7 @@ A free keyframe easing panel for Adobe After Effects.
 - **Keyframe types:** Auto Bezier, Linear and Hold. The arrow buttons apply only the outgoing or incoming side of the graph's ease.
 - **Copy and paste ease** from one set of keyframes to another.
 - **Mirror** the curve and **reset** keyframes to Linear.
-- **Presets:** save your own, click to apply, drag to reorder, right-click to rename, update or delete. Export and import them as a file.
+- **Presets:** save your own, click to apply (or set clicks to only load a preset, then double-click to apply), drag to reorder, right-click to rename, update or delete. Export and import them as a file.
 - **Settings:** Darkest, Dark or Light appearance, accent color, preset icon size, and more.
 
 ## Install
