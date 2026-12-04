@@ -13,7 +13,6 @@
   --axis: #3a3a3a;
   --tangent: #777777;
   --handle: #e6e6e6;
-  --thumb: #bdbdbd;
   --overlay: rgba(56, 56, 56, .85);
   --preset-hover: #24282f;
   --menu: #333333;
@@ -34,7 +33,6 @@ html[data-theme="darkest"] {
   --grid: #1c1c1c;
   --axis: #2b2b2b;
   --tangent: #666666;
-  --thumb: #b0b0b0;
   --overlay: rgba(42, 42, 42, .85);
   --preset-hover: #1a1e25;
   --menu: #262626;
@@ -54,7 +52,6 @@ html[data-theme="light"] {
   --axis: #cfcfcf;
   --tangent: #9a9a9a;
   --handle: #3a3a3a;
-  --thumb: #5a5a5a;
   --overlay: rgba(217, 217, 217, .9);
   --preset-hover: #e4ecf8;
   --menu: #f6f6f6;
@@ -117,11 +114,11 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 
 .track { position: relative; height: 20px; margin: 6px 7px 0; touch-action: none; }
 .rail { position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--line); }
-.thumb { position: absolute; top: 1.5px; width: 10.5px; height: 17px; margin-left: -5.25px; border: 1.5px solid var(--thumb); border-radius: 4px; background: var(--card); }
+.thumb { position: absolute; top: 1.5px; width: 10.5px; height: 17px; margin-left: -5.25px; border: 1.5px solid var(--handle); border-radius: 4px; background: var(--card); }
 /* Hover and drag: the accent color. */
 .thumb:hover, .thumb.active { border-color: var(--accent); }
 /* Middle handle (moves in and out together) is filled to set it apart. */
-#thumbMid { left: 50%; background: var(--thumb); }
+#thumbMid { left: 50%; background: var(--handle); }
 #thumbMid:hover, #thumbMid.active { background: var(--accent); border-color: var(--accent); }
 
 .presets { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 6px; }
