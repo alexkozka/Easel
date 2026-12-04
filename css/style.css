@@ -85,7 +85,7 @@ svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width:
 /* Tool row under the presets: copy, paste, reset, mirror on the left, settings on the right.
    Same look as the Bezier / Linear / Hold buttons: bright icons on gray squares. */
 .toolbar { flex: none; display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 5px 6px; }
-.toolbar .icon { width: 30px; height: 26px; border-radius: 4px; background: var(--control); color: var(--text); }
+.toolbar .icon { width: 28px; height: 28px; border-radius: 4px; background: var(--control); color: var(--text); }
 .toolbar .icon svg { width: 16px; height: 16px; }
 .toolbar .icon:hover { background: var(--control-hover); color: var(--strong); }
 .toolbar .icon:disabled:hover { background: var(--control); color: var(--text); }
