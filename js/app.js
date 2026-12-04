@@ -204,8 +204,8 @@
       line(toX(0), toY(0), toX(h.out[0]), toY(h.out[1]), color("--tangent"));
       line(toX(1), toY(1), toX(h.in[0]), toY(h.in[1]), color("--tangent"));
     }
-    dot(toX(h.out[0]), toY(h.out[1]), 5, color("--well"), hotHandle === "out" ? accent : color("--handle"));
-    dot(toX(h.in[0]), toY(h.in[1]), 5, color("--well"), hotHandle === "in" ? accent : color("--handle"));
+    dot(toX(h.out[0]), toY(h.out[1]), 4.5, color("--well"), hotHandle === "out" ? accent : color("--handle"));
+    dot(toX(h.in[0]), toY(h.in[1]), 4.5, color("--well"), hotHandle === "in" ? accent : color("--handle"));
   }
 
   function dragHandle(which, ev) {
@@ -278,7 +278,7 @@
     const dOut = Math.hypot(toX(h.out[0]) - px, toY(h.out[1]) - py);
     const dIn = Math.hypot(toX(h.in[0]) - px, toY(h.in[1]) - py);
     const best = Math.min(dOut, dIn);
-    return best <= 10 ? (dOut <= dIn ? "out" : "in") : null;
+    return best <= 9 ? (dOut <= dIn ? "out" : "in") : null;
   }
   function setHotHandle(which) {
     if (which === hotHandle) return;
@@ -292,15 +292,17 @@
   canvas.addEventListener("dblclick", () => apply("bezier", "both"));
 
   // ---------- Influence track ----------
-  function bindThumb(el, onDrag) {
+  // linked: other handles that move along, so they light up too while dragging.
+  function bindThumb(el, onDrag, linked = []) {
     el.addEventListener("mousedown", ev => {
       if (ev.button !== 0) return;
       ev.preventDefault();
       const startX = ev.clientX, startOut = state.out, startIn = state.in;
       const width = $("track").clientWidth;
-      el.classList.add("active"); // accent color while dragging
+      const lit = [el, ...linked];
+      lit.forEach(t => t.classList.add("active")); // accent color while dragging
       trackDrag(e => onDrag(((e.clientX - startX) / width) * (100 / THUMB_RANGE), startOut, startIn), () => {
-        el.classList.remove("active");
+        lit.forEach(t => t.classList.remove("active"));
         commit();
       });
     });
@@ -311,7 +313,7 @@
     // The handle stays centered. Dragging moves both values by the same amount.
     const shift = Math.max(MIN_INF - Math.min(o, i), Math.min(100 - Math.max(o, i), d));
     editInfluence({ ...state, out: o + shift, in: i + shift });
-  });
+  }, [$("thumbOut"), $("thumbIn")]);
 
   // ---------- Inputs ----------
   function bindInput(input, key) {
