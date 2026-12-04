@@ -23,7 +23,7 @@
   const settings = { ...DEFAULT_SETTINGS };
 
   // Keep in step with CSXS/manifest.xml (build.ps1 checks they match).
-  const EASEL_VERSION = "0.9.0";
+  const EASEL_VERSION = "0.9.1";
   // Your "buy me a coffee" page. When set, a link shows in Settings. Empty = hidden.
   const SUPPORT_URL = "";
 
