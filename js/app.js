@@ -396,6 +396,12 @@
         if (settings.presetClick === "apply") apply("bezier", "both");
         else setStatus(`Loaded "${p.name}"`);
       });
+      // When a click only loads, a double-click applies.
+      b.addEventListener("dblclick", () => {
+        if (settings.presetClick !== "load" || dragJustEnded) return;
+        setEase(p);
+        apply("bezier", "both");
+      });
       b.addEventListener("contextmenu", ev => {
         ev.preventDefault();
         openMenu(p, ev.clientX, ev.clientY);
