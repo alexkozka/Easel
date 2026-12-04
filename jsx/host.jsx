@@ -235,8 +235,9 @@ function easelWriteKey(prop, s, time, reverse) {
 
 // Copies the selected keyframes to the playhead. The earliest selected key (or, reversed,
 // the latest) lands at the playhead; spacing is kept across all selected properties.
-// reverse: mirror the timing so the motion plays backwards. selectNew: select the copies.
-function easelClone(reverse, selectNew) {
+// reverse: mirror the timing so the motion plays backwards.
+// The copies end up selected; selectAll keeps the originals selected too.
+function easelClone(reverse, selectAll) {
     var undoOpen = false, count = 0;
     try {
         var comp = app.project ? app.project.activeItem : null;
@@ -268,10 +269,10 @@ function easelClone(reverse, selectNew) {
                 newTimes.push(time);
                 count++;
             }
-            // Selection: the copies (selectNew) or the original keys, found again by time.
+            // Selection: the copies, plus the originals with selectAll (found again by time).
             var prop = job.prop, keepTimes = [];
-            if (selectNew) keepTimes = newTimes;
-            else for (i = 0; i < job.keys.length; i++) keepTimes.push(job.keys[i].time);
+            keepTimes = newTimes.slice();
+            if (selectAll) for (i = 0; i < job.keys.length; i++) keepTimes.push(job.keys[i].time);
             for (i = 1; i <= prop.numKeys; i++) prop.setSelectedAtKey(i, false);
             for (i = 0; i < keepTimes.length; i++) prop.setSelectedAtKey(prop.nearestKeyIndex(keepTimes[i]), true);
         }
