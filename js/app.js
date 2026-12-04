@@ -845,6 +845,14 @@
   $("checkUpdateBtn").addEventListener("click", () => checkForUpdates(true));
   $("downloadUpdateBtn").addEventListener("click", () => { if (update) openUrl(update.url); });
 
+  // Mark the preset area when it scrolls, so the scrollbar uses the right padding (see CSS).
+  function updatePresetScroll() {
+    const g = $("presetGrid");
+    g.classList.toggle("has-scroll", g.scrollHeight > g.clientHeight + 1);
+  }
+  new ResizeObserver(updatePresetScroll).observe($("presetGrid"));
+  new MutationObserver(updatePresetScroll).observe($("presetGrid"), { childList: true });
+
   new ResizeObserver(drawGraph).observe(canvas);
   // AE loads host.jsx once per session. Reloading it here means a panel reload picks up host updates.
   async function reloadHost() {
