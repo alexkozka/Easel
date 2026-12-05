@@ -9,14 +9,17 @@ A free keyframe easing panel for Adobe After Effects.
 
 ## What it does
 
-- **Curve graph:** drag the handles to shape the ease, and double-click the graph to apply it to the selected keyframes. Switch between the speed graph and the value graph (the value graph also allows overshoot).
+- **Curve graph:** drag the handles to shape the ease, and double-click the graph to apply it to the selected keyframes. The Speed / Value switch in the corner changes the view (the value graph also allows overshoot).
 - **Influence:** type the out and in values, or drag the slider. The middle handle changes both together.
 - **Applies as you go:** graph, slider and number changes go straight to the selected keyframes when you release.
-- **Keyframe types:** Auto Bezier, Linear and Hold. The arrow buttons apply only the outgoing or incoming side of the graph's ease.
-- **Copy and paste ease** from one set of keyframes to another.
-- **Mirror** the curve and **reset** keyframes to Linear.
-- **Presets:** save your own, click to apply (or set clicks to only load a preset, then double-click to apply), drag to reorder, right-click to rename, update or delete. Export and import them as a file.
-- **Settings:** Darkest, Dark or Light appearance, accent color, preset icon size, and more.
+- **Keyframe types:** Auto Bezier, Linear and Hold. The arrow buttons next to the numbers apply only the outgoing or incoming side of the graph's ease.
+- **Presets:** save your own with **+**, click to apply, drag to reorder, right-click to rename, update or delete. You can also set clicks to only load a preset, then double-click to apply. Export and import them as a file.
+- **Toolbar** under the presets:
+  - **Copy / Paste** an ease from one set of keyframes to another.
+  - **Clone** the selected keyframes to the playhead (the copies get selected). Alt+click selects originals and copies; Shift+click makes a reversed clone that plays backwards.
+  - **Mirror** the curve, and **Reset** keyframes to Linear.
+  - **Settings** on the right: Darkest, Dark or Light appearance, accent color, preset icon size, and more.
+- **Update check:** a red dot on Settings when a new version is out.
 
 ## Install
 
