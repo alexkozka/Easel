@@ -779,6 +779,10 @@
 
   // About line and optional support link in Settings.
   $("aboutVersion").textContent = "Easel " + EASEL_VERSION;
+  document.querySelectorAll("a[data-url]").forEach(a => a.addEventListener("click", ev => {
+    ev.preventDefault();
+    openUrl(a.dataset.url);
+  }));
   if (SUPPORT_URL) {
     $("supportLink").hidden = false;
     $("supportLink").addEventListener("click", ev => {
