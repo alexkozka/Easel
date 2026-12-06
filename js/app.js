@@ -772,6 +772,16 @@
   }
   setInterval(pollSelection, 450);
 
+  // A button clicked with the mouse lets go of focus afterwards. Otherwise, when
+  // the panel gets focus back (e.g. clicking a slider handle after the timeline),
+  // the last clicked button would show the keyboard focus ring. Keyboard use
+  // (Tab, Enter, Space) keeps focus as usual.
+  document.addEventListener("click", ev => {
+    const btn = ev.target.closest && ev.target.closest("button");
+    if (!btn || ev.detail === 0) return;
+    setTimeout(() => { if (document.activeElement === btn) btn.blur(); }, 0);
+  }, true);
+
   function openUrl(url) {
     if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) window.cep.util.openURLInDefaultBrowser(url);
     else window.open(url, "_blank");
