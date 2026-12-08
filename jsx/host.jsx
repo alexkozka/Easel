@@ -183,25 +183,40 @@ function easelApply(outInf, inInf, outSlope, inSlope, mode, sides, outType, inTy
 
         app.beginUndoGroup("Easel: apply ease");
         undoOpen = true;
+        for (var t = 0; t < targets.length; t++) changed += easelApplyProp(targets[t], o, sides);
+    } catch (err) {
+        return easelError(err.toString());
+    } finally {
+        if (undoOpen) app.endUndoGroup();
+    }
+    return '{"ok":true,"keys":' + changed + "}";
+}
+
+// Paste with one copied ease per property: each selected property takes the
+// copied entry with the same matchName (Position from Position, Scale from
+// Scale; the 2nd copied Position goes to the 2nd selected Position, and so on).
+// A property with no match takes the first copied entry.
+// list: [{match, out, in, outSlope, inSlope, outType, inType}, ...]
+function easelPaste(list) {
+    var changed = 0, undoOpen = false;
+    try {
+        var targets = easelTargets();
+        if (!targets.length) return easelError("Select keyframes first");
+        if (!list || !list.length) return easelError("Copy an ease first");
+        var used = {};
+        app.beginUndoGroup("Easel: paste ease");
+        undoOpen = true;
         for (var t = 0; t < targets.length; t++) {
-            var prop = targets[t], selected = prop.selectedKeys, count = prop.numKeys;
-            for (var s = 0; s < selected.length; s++) {
-                var k = selected[s];
-                var prevSel = k > 1 && easelIsSelected(prop, k - 1, selected);
-                var nextSel = k < count && easelIsSelected(prop, k + 1, selected);
-                // Inside a run, ease only the spans between selected keys.
-                // A lone selected key is eased on both of its sides.
-                var doOut = k < count && (nextSel || !prevSel);
-                var doIn = k > 1 && (prevSel || !nextSel);
-                if (sides === "out") doIn = false;
-                if (sides === "in") doOut = false;
-                if (sides === "all") { doIn = true; doOut = true; }
-                // Sides facing outside the timeline never affect motion, but AE draws them.
-                // Easing them too gives the full Easy Ease (hourglass) keyframe icon.
-                if (k === 1 && sides !== "out") doIn = true;
-                if (k === count && sides !== "in") doOut = true;
-                if (easelApplyKey(prop, k, doIn, doOut, o)) changed++;
+            var name = targets[t].matchName, nth = used[name] || 0, seen = 0, e = null;
+            used[name] = nth + 1;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].match !== name) continue;
+                e = list[i];
+                if (seen++ === nth) break;
             }
+            if (e === null) e = list[0];
+            changed += easelApplyProp(targets[t], { outInf: e.out, inInf: e["in"], outSlope: e.outSlope,
+                inSlope: e.inSlope, mode: "paste", outType: e.outType, inType: e.inType }, "all");
         }
     } catch (err) {
         return easelError(err.toString());
@@ -209,6 +224,29 @@ function easelApply(outInf, inInf, outSlope, inSlope, mode, sides, outType, inTy
         if (undoOpen) app.endUndoGroup();
     }
     return '{"ok":true,"keys":' + changed + "}";
+}
+
+// Applies o to the selected keys of one property. Returns how many keys changed.
+function easelApplyProp(prop, o, sides) {
+    var changed = 0, selected = prop.selectedKeys, count = prop.numKeys;
+    for (var s = 0; s < selected.length; s++) {
+        var k = selected[s];
+        var prevSel = k > 1 && easelIsSelected(prop, k - 1, selected);
+        var nextSel = k < count && easelIsSelected(prop, k + 1, selected);
+        // Inside a run, ease only the spans between selected keys.
+        // A lone selected key is eased on both of its sides.
+        var doOut = k < count && (nextSel || !prevSel);
+        var doIn = k > 1 && (prevSel || !nextSel);
+        if (sides === "out") doIn = false;
+        if (sides === "in") doOut = false;
+        if (sides === "all") { doIn = true; doOut = true; }
+        // Sides facing outside the timeline never affect motion, but AE draws them.
+        // Easing them too gives the full Easy Ease (hourglass) keyframe icon.
+        if (k === 1 && sides !== "out") doIn = true;
+        if (k === count && sides !== "in") doOut = true;
+        if (easelApplyKey(prop, k, doIn, doOut, o)) changed++;
+    }
+    return changed;
 }
 
 // ---------- Clone keys ----------
@@ -310,44 +348,63 @@ function easelClone(reverse, selectAll) {
     return '{"ok":true,"keys":' + count + "}";
 }
 
-// Reads the ease of the first selected span back into the panel.
+function easelJsonString(s) {
+    return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ") + '"';
+}
+
+// Reads the ease of the first selected span of every selected property.
+// The first property's ease goes to the graph; "props" holds one entry per
+// property (with its matchName), so Paste can give each property its own ease.
 function easelRead() {
     try {
         var targets = easelTargets();
         if (!targets.length) return easelError("Select keyframes first");
-        var prop = targets[0], selected = prop.selectedKeys, k1 = selected[0], k2;
-        if (selected.length > 1) k2 = selected[1];
-        else if (k1 < prop.numKeys) k2 = k1 + 1;
-        else if (k1 > 1) { k2 = k1; k1 = k1 - 1; }
-        else return easelError("Need two keyframes");
-
-        var easeOut = prop.keyOutTemporalEase(k1), easeIn = prop.keyInTemporalEase(k2);
-        var outAvg = easelAverageSpeeds(prop, k1, k2, easeOut.length);
-        var inAvg = easelAverageSpeeds(prop, k1, k2, easeIn.length);
-        var d = 0;
-        for (var i = 0; i < outAvg.length; i++) {
-            if (Math.abs(outAvg[i]) > 1e-6) { d = i; break; }
+        var first = null, list = [];
+        for (var t = 0; t < targets.length; t++) {
+            var fields = easelReadProp(targets[t]);
+            if (fields === null) continue;
+            if (first === null) first = fields;
+            list.push("{" + '"match":' + easelJsonString(targets[t].matchName) + "," + fields + "}");
         }
-        var outSlope = Math.abs(outAvg[d]) > 1e-6 ? easeOut[d].speed / outAvg[d] : 0;
-        var inSlope = Math.abs(inAvg[d]) > 1e-6 ? easeIn[d].speed / inAvg[d] : 0;
-        var outInf = easeOut[d].influence, inInf = easeIn[d].influence;
-        // A Linear side is a straight line: show it as speed 1x the average.
-        var LIN = KeyframeInterpolationType.LINEAR;
-        if (prop.keyOutInterpolationType(k1) === LIN) { outSlope = 1; outInf = 33.3; }
-        if (prop.keyInInterpolationType(k2) === LIN) { inSlope = 1; inInf = 33.3; }
-        // (Plain ifs: ExtendScript misreads chained ?: expressions.)
-        var typeName = function (t) {
-            if (t === LIN) return "linear";
-            if (t === KeyframeInterpolationType.HOLD) return "hold";
-            return "bezier";
-        };
-        return '{"ok":true,"out":' + outInf + ',"in":' + inInf +
-            ',"outSlope":' + outSlope + ',"inSlope":' + inSlope +
-            ',"outType":"' + typeName(prop.keyOutInterpolationType(k1)) +
-            '","inType":"' + typeName(prop.keyInInterpolationType(k2)) + '"}';
+        if (first === null) return easelError("Need two keyframes");
+        return '{"ok":true,' + first + ',"props":[' + list.join(",") + "]}";
     } catch (err) {
         return easelError(err.toString());
     }
+}
+
+// The ease fields of one property's first selected span, or null without two keys.
+function easelReadProp(prop) {
+    var selected = prop.selectedKeys, k1 = selected[0], k2;
+    if (selected.length > 1) k2 = selected[1];
+    else if (k1 < prop.numKeys) k2 = k1 + 1;
+    else if (k1 > 1) { k2 = k1; k1 = k1 - 1; }
+    else return null;
+
+    var easeOut = prop.keyOutTemporalEase(k1), easeIn = prop.keyInTemporalEase(k2);
+    var outAvg = easelAverageSpeeds(prop, k1, k2, easeOut.length);
+    var inAvg = easelAverageSpeeds(prop, k1, k2, easeIn.length);
+    var d = 0;
+    for (var i = 0; i < outAvg.length; i++) {
+        if (Math.abs(outAvg[i]) > 1e-6) { d = i; break; }
+    }
+    var outSlope = Math.abs(outAvg[d]) > 1e-6 ? easeOut[d].speed / outAvg[d] : 0;
+    var inSlope = Math.abs(inAvg[d]) > 1e-6 ? easeIn[d].speed / inAvg[d] : 0;
+    var outInf = easeOut[d].influence, inInf = easeIn[d].influence;
+    // A Linear side is a straight line: show it as speed 1x the average.
+    var LIN = KeyframeInterpolationType.LINEAR;
+    if (prop.keyOutInterpolationType(k1) === LIN) { outSlope = 1; outInf = 33.3; }
+    if (prop.keyInInterpolationType(k2) === LIN) { inSlope = 1; inInf = 33.3; }
+    // (Plain ifs: ExtendScript misreads chained ?: expressions.)
+    var typeName = function (t) {
+        if (t === LIN) return "linear";
+        if (t === KeyframeInterpolationType.HOLD) return "hold";
+        return "bezier";
+    };
+    return '"out":' + outInf + ',"in":' + inInf +
+        ',"outSlope":' + outSlope + ',"inSlope":' + inSlope +
+        ',"outType":"' + typeName(prop.keyOutInterpolationType(k1)) +
+        '","inType":"' + typeName(prop.keyInInterpolationType(k2)) + '"';
 }
 
 // A short text that changes whenever the keyframe selection changes.

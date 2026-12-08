@@ -63,7 +63,10 @@
     applying = true;
     const e = ease || state;
     const side = t => (t === "linear" || t === "hold" ? t : "bezier");
-    const call = `easelApply(${e.out},${e.in},${e.outSlope},${e.inSlope},"${mode}","${sides}","${side(e.outType)}","${side(e.inType)}")`;
+    // Paste of a multi-property copy: each property gets its own copied ease.
+    const call = mode === "paste" && e.props && e.props.length > 1
+      ? `easelPaste(${JSON.stringify(e.props)})`
+      : `easelApply(${e.out},${e.in},${e.outSlope},${e.inSlope},"${mode}","${sides}","${side(e.outType)}","${side(e.inType)}")`;
     const r = parseResult(await evalHost(call));
     applying = false;
     const verb = mode === "reset" ? "Reset to Linear" : mode === "autobezier" ? "Auto Bezier" : ease ? "Pasted to" : "Applied to";
@@ -83,19 +86,25 @@
 
   function updatePasteButton() {
     $("pasteBtn").disabled = !clipboard;
+    const many = clipboard && clipboard.props && clipboard.props.length > 1;
     $("pasteBtn").title = clipboard
-      ? `Paste copied ease (${round(clipboard.out)} / ${round(clipboard.in)}) to selected keyframes`
+      ? many
+        ? `Paste copied eases (${clipboard.props.length} properties) to selected keyframes, each property its own`
+        : `Paste copied ease (${round(clipboard.out)} / ${round(clipboard.in)}) to selected keyframes`
       : "Paste ease: copy an ease first";
   }
 
   async function copyEase() {
     const r = parseResult(await evalHost("easelRead()"));
     if (!r.ok) return setStatus(r.error, true);
-    clipboard = { out: r.out, in: r.in, outSlope: r.outSlope, inSlope: r.inSlope, outType: r.outType, inType: r.inType };
+    // props: one ease per copied property (Position, Scale...), matched up on paste.
+    clipboard = { out: r.out, in: r.in, outSlope: r.outSlope, inSlope: r.inSlope, outType: r.outType, inType: r.inType,
+      props: Array.isArray(r.props) ? r.props : [] };
     try { localStorage.setItem("easel-clipboard", JSON.stringify(clipboard)); } catch (e) { /* this session only */ }
     updatePasteButton();
     setEase(clipboard);
-    setStatus(`Copied ease ${round(r.out)} / ${round(r.in)}`);
+    const n = clipboard.props.length;
+    setStatus(n > 1 ? `Copied ease from ${n} properties` : `Copied ease ${round(r.out)} / ${round(r.in)}`);
   }
 
   function pasteEase() {
