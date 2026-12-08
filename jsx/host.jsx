@@ -79,6 +79,85 @@ function easelBuildEase(existing, influence, slope, averages) {
     return result;
 }
 
+function easelSameValue(a, b) {
+    if (typeof a === "number") return Math.abs(a - b) <= 1e-3 * (1 + Math.abs(a));
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+        if (Math.abs(a[i] - b[i]) > 1e-3 * (1 + Math.abs(a[i]))) return false;
+    }
+    return true;
+}
+
+// A key eased on one side but Linear on the other (because it faces an
+// unselected key) gets a half icon in the timeline. This turns the Linear side
+// into a Bezier side with the same constant speed (influence 1/3, speed = the
+// average), which moves exactly like Linear, so AE draws the full eased icon.
+// The motion is sampled before and after; if anything moved, it is put back.
+function easelMatchLinearSide(prop, k, isOut) {
+    var T = KeyframeInterpolationType;
+    var k1 = isOut ? k : k - 1, k2 = isOut ? k + 1 : k;
+    if (k1 < 1 || k2 > prop.numKeys) return;
+    var inT = prop.keyInInterpolationType(k), outT = prop.keyOutInterpolationType(k);
+    if ((isOut ? outT : inT) !== T.LINEAR) return;
+    // The neighbouring key's facing side must be Linear or Bezier (not Hold).
+    var facing = isOut ? prop.keyInInterpolationType(k2) : prop.keyOutInterpolationType(k1);
+    if (facing === T.HOLD) return;
+
+    var t1 = prop.keyTime(k1), t2 = prop.keyTime(k2), n = 12, before = [], i;
+    for (i = 1; i < n; i++) before[i] = prop.valueAtTime(t1 + (t2 - t1) * i / n, true);
+    var easeIn = prop.keyInTemporalEase(k), easeOut = prop.keyOutTemporalEase(k);
+    var side = isOut ? easeOut : easeIn;
+    var avg = easelAverageSpeeds(prop, k1, k2, side.length);
+    // Candidates: the ease AE reports for the Linear side, then constant speed.
+    var reported = [], constant = [];
+    for (i = 0; i < side.length; i++) {
+        reported[i] = new KeyframeEase(side[i].speed, side[i].influence);
+        constant[i] = new KeyframeEase(avg[i], 100 / 3);
+    }
+    var candidates = [reported, constant];
+    for (var c = 0; c < candidates.length; c++) {
+        prop.setInterpolationTypeAtKey(k, isOut ? inT : T.BEZIER, isOut ? T.BEZIER : outT);
+        prop.setTemporalEaseAtKey(k, isOut ? easeIn : candidates[c], isOut ? candidates[c] : easeOut);
+        var same = true;
+        for (i = 1; i < n && same; i++) {
+            same = easelSameValue(before[i], prop.valueAtTime(t1 + (t2 - t1) * i / n, true));
+        }
+        if (same) return;
+    }
+    prop.setTemporalEaseAtKey(k, easeIn, easeOut);
+    prop.setInterpolationTypeAtKey(k, inT, outT);
+}
+
+// The reverse, for Set Linear: a Bezier side left alone (facing an unselected
+// key) becomes Linear if that doesn't change the motion, so the key shows the
+// full Linear icon.
+function easelMatchBezierSide(prop, k, isOut) {
+    var T = KeyframeInterpolationType;
+    var k1 = isOut ? k : k - 1, k2 = isOut ? k + 1 : k;
+    if (k1 < 1 || k2 > prop.numKeys) return;
+    var inT = prop.keyInInterpolationType(k), outT = prop.keyOutInterpolationType(k);
+    if ((isOut ? outT : inT) !== T.BEZIER) return;
+    var t1 = prop.keyTime(k1), t2 = prop.keyTime(k2), n = 12, before = [], i;
+    for (i = 1; i < n; i++) before[i] = prop.valueAtTime(t1 + (t2 - t1) * i / n, true);
+    var easeIn = prop.keyInTemporalEase(k), easeOut = prop.keyOutTemporalEase(k);
+    var cont = prop.keyTemporalContinuous(k), auto = prop.keyTemporalAutoBezier(k);
+    var BEZ_BOTH = T.BEZIER;
+    try { prop.setTemporalContinuousAtKey(k, false); } catch (e1) {}
+    try { prop.setTemporalAutoBezierAtKey(k, false); } catch (e2) {}
+    prop.setInterpolationTypeAtKey(k, isOut ? inT : T.LINEAR, isOut ? T.LINEAR : outT);
+    for (i = 1; i < n; i++) {
+        if (!easelSameValue(before[i], prop.valueAtTime(t1 + (t2 - t1) * i / n, true))) {
+            // Ease first: setting an ease turns Linear sides into Bezier.
+            prop.setInterpolationTypeAtKey(k, BEZ_BOTH, BEZ_BOTH);
+            prop.setTemporalEaseAtKey(k, easeIn, easeOut);
+            prop.setInterpolationTypeAtKey(k, inT, outT);
+            try { prop.setTemporalContinuousAtKey(k, cont); } catch (e3) {}
+            try { prop.setTemporalAutoBezierAtKey(k, auto); } catch (e4) {}
+            return;
+        }
+    }
+}
+
 function easelApplyBezier(prop, k, doIn, doOut, o) {
     var inType = prop.keyInInterpolationType(k);
     var outType = prop.keyOutInterpolationType(k);
@@ -162,10 +241,21 @@ function easelApplyKey(prop, k, doIn, doOut, o) {
         prop.setInterpolationTypeAtKey(k,
             doIn ? KeyframeInterpolationType.LINEAR : prop.keyInInterpolationType(k),
             doOut ? KeyframeInterpolationType.LINEAR : prop.keyOutInterpolationType(k));
+        // The side left alone shows as Linear too, if its motion stays the same.
+        try {
+            if (!doOut) easelMatchBezierSide(prop, k, true);
+            if (!doIn) easelMatchBezierSide(prop, k, false);
+        } catch (e8) {}
         return true;
     }
     if (!prop.isInterpolationTypeValid(KeyframeInterpolationType.BEZIER)) return false;
     easelApplyBezier(prop, k, doIn, doOut, o);
+    // The side left alone (facing an unselected key) shows as eased too, if that
+    // can be done without changing its motion.
+    try {
+        if (!doOut) easelMatchLinearSide(prop, k, true);
+        if (!doIn) easelMatchLinearSide(prop, k, false);
+    } catch (e7) {}
     return true;
 }
 
