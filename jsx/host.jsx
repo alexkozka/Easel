@@ -133,6 +133,30 @@ function easelApplyKey(prop, k, doIn, doOut, o) {
         return true;
     }
     if (!doIn && !doOut) return false;
+    // Paste: sides copied from Linear or Hold keys come back as Linear or Hold,
+    // the rest get the copied Bezier ease.
+    if (o.mode === "paste") {
+        var T = KeyframeInterpolationType;
+        var typeOf = function (s) {
+            var t = null;
+            if (s === "linear") t = T.LINEAR;
+            if (s === "hold") t = T.HOLD;
+            if (t !== null && !prop.isInterpolationTypeValid(t)) t = null;
+            return t;
+        };
+        var inT = doIn ? typeOf(o.inType) : null, outT = doOut ? typeOf(o.outType) : null;
+        var bezIn = doIn && inT === null, bezOut = doOut && outT === null;
+        if ((bezIn || bezOut) && !prop.isInterpolationTypeValid(T.BEZIER)) return false;
+        if (bezIn || bezOut) easelApplyBezier(prop, k, bezIn, bezOut, o);
+        if (inT !== null || outT !== null) {
+            try { prop.setTemporalContinuousAtKey(k, false); } catch (e5) {}
+            try { prop.setTemporalAutoBezierAtKey(k, false); } catch (e6) {}
+            prop.setInterpolationTypeAtKey(k,
+                inT !== null ? inT : prop.keyInInterpolationType(k),
+                outT !== null ? outT : prop.keyOutInterpolationType(k));
+        }
+        return true;
+    }
     if (o.mode === "linear") {
         if (!prop.isInterpolationTypeValid(KeyframeInterpolationType.LINEAR)) return false;
         prop.setInterpolationTypeAtKey(k,
@@ -145,15 +169,17 @@ function easelApplyKey(prop, k, doIn, doOut, o) {
     return true;
 }
 
-// mode: "bezier" | "linear" | "hold" | "reset" | "autobezier". sides: "both" | "out" | "in" | "all".
+// mode: "bezier" | "linear" | "hold" | "reset" | "autobezier" | "paste". sides: "both" | "out" | "in" | "all".
+// outType / inType (paste only): "bezier" | "linear" | "hold", the copied keys' side types.
 // "all" eases both sides of every selected key, including the sides facing unselected keys.
 // In every mode, a selected first or last key also gets its outside-the-timeline side set.
-function easelApply(outInf, inInf, outSlope, inSlope, mode, sides) {
+function easelApply(outInf, inInf, outSlope, inSlope, mode, sides, outType, inType) {
     var changed = 0, undoOpen = false;
     try {
         var targets = easelTargets();
         if (!targets.length) return easelError("Select keyframes first");
-        var o = { outInf: outInf, inInf: inInf, outSlope: outSlope, inSlope: inSlope, mode: mode };
+        var o = { outInf: outInf, inInf: inInf, outSlope: outSlope, inSlope: inSlope, mode: mode,
+            outType: outType, inType: inType };
 
         app.beginUndoGroup("Easel: apply ease");
         undoOpen = true;
@@ -309,8 +335,16 @@ function easelRead() {
         var LIN = KeyframeInterpolationType.LINEAR;
         if (prop.keyOutInterpolationType(k1) === LIN) { outSlope = 1; outInf = 33.3; }
         if (prop.keyInInterpolationType(k2) === LIN) { inSlope = 1; inInf = 33.3; }
+        // (Plain ifs: ExtendScript misreads chained ?: expressions.)
+        var typeName = function (t) {
+            if (t === LIN) return "linear";
+            if (t === KeyframeInterpolationType.HOLD) return "hold";
+            return "bezier";
+        };
         return '{"ok":true,"out":' + outInf + ',"in":' + inInf +
-            ',"outSlope":' + outSlope + ',"inSlope":' + inSlope + "}";
+            ',"outSlope":' + outSlope + ',"inSlope":' + inSlope +
+            ',"outType":"' + typeName(prop.keyOutInterpolationType(k1)) +
+            '","inType":"' + typeName(prop.keyInInterpolationType(k2)) + '"}';
     } catch (err) {
         return easelError(err.toString());
     }

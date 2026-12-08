@@ -62,7 +62,8 @@
     if (applying) { queued = [mode, sides, quiet, ease]; return; }
     applying = true;
     const e = ease || state;
-    const call = `easelApply(${e.out},${e.in},${e.outSlope},${e.inSlope},"${mode}","${sides}")`;
+    const side = t => (t === "linear" || t === "hold" ? t : "bezier");
+    const call = `easelApply(${e.out},${e.in},${e.outSlope},${e.inSlope},"${mode}","${sides}","${side(e.outType)}","${side(e.inType)}")`;
     const r = parseResult(await evalHost(call));
     applying = false;
     const verb = mode === "reset" ? "Reset to Linear" : mode === "autobezier" ? "Auto Bezier" : ease ? "Pasted to" : "Applied to";
@@ -90,7 +91,7 @@
   async function copyEase() {
     const r = parseResult(await evalHost("easelRead()"));
     if (!r.ok) return setStatus(r.error, true);
-    clipboard = { out: r.out, in: r.in, outSlope: r.outSlope, inSlope: r.inSlope };
+    clipboard = { out: r.out, in: r.in, outSlope: r.outSlope, inSlope: r.inSlope, outType: r.outType, inType: r.inType };
     try { localStorage.setItem("easel-clipboard", JSON.stringify(clipboard)); } catch (e) { /* this session only */ }
     updatePasteButton();
     setEase(clipboard);
@@ -98,8 +99,9 @@
   }
 
   function pasteEase() {
-    // Paste eases every side of the selected keys, like the keys it was copied from.
-    if (clipboard) apply("bezier", "all", false, clipboard);
+    // Paste sets every side of the selected keys like the keys it was copied from:
+    // the same Bezier ease, or Linear / Hold if that's what those sides were.
+    if (clipboard) apply("paste", "all", false, clipboard);
   }
 
   // ---------- State ----------
