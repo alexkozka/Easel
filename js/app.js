@@ -85,13 +85,13 @@
   if (!(clipboard && isFinite(clipboard.out) && isFinite(clipboard.in))) clipboard = null;
 
   function updatePasteButton() {
-    $("pasteBtn").disabled = !clipboard;
+    // Paste stays enabled even with nothing copied; a click then says what to do.
     const many = clipboard && clipboard.props && clipboard.props.length > 1;
     $("pasteBtn").title = clipboard
       ? many
         ? `Paste copied eases (${clipboard.props.length} properties) to selected keyframes, each property its own`
         : `Paste copied ease (${round(clipboard.out)} / ${round(clipboard.in)}) to selected keyframes`
-      : "Paste ease: copy an ease first";
+      : "Paste ease (copy an ease first)";
   }
 
   async function copyEase() {
@@ -110,7 +110,8 @@
   function pasteEase() {
     // Paste sets every side of the selected keys like the keys it was copied from:
     // the same Bezier ease, or Linear / Hold if that's what those sides were.
-    if (clipboard) apply("paste", "all", false, clipboard);
+    if (!clipboard) return setStatus("Nothing copied yet. Copy an ease first.");
+    apply("paste", "all", false, clipboard);
   }
 
   // ---------- State ----------
