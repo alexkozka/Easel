@@ -4,7 +4,7 @@ A free keyframe easing panel for Adobe After Effects.
 
 <p align="center">
   <img src="docs/easel-panel-0.9.1.png" alt="Easel panel with the speed graph, influence controls and presets" width="380" align="top">
-  <img src="docs/easel-settings-0.9.1.png" alt="Easel settings" width="380" align="top">
+  <img src="docs/easel-settings-0.10.0.png" alt="Easel settings" width="380" align="top">
 </p>
 
 ## What it does
